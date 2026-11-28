@@ -1,0 +1,26 @@
+# Nhóm coin khoảng hạng 20-50 vào ĐẦU NĂM 2021 (chọn tại thời điểm đó, gồm cả coin đã tụt hạng hoặc hủy niêm yết)
+symbols: [XTZUSDT, AAVEUSDT, THETAUSDT, ATOMUSDT, SNXUSDT, NEOUSDT, VETUSDT, DASHUSDT, IOTAUSDT, ZECUSDT, FILUSDT, DOGEUSDT, MKRUSDT, AVAXUSDT, YFIUSDT, ETCUSDT, SUSHIUSDT, KSMUSDT, COMPUSDT, SOLUSDT, ALGOUSDT, WAVESUSDT, ZILUSDT, EGLDUSDT, GRTUSDT]
+timeframe: 4h
+data_dir: data
+initial_capital: 500        # USDT
+
+strategy:
+  breakout_period: 20       # mua khi giá đóng cửa vượt đỉnh 20 nến trước đó
+  atr_period: 14
+  atr_stop_mult: 3.0        # trailing stop cách đỉnh 3 x ATR
+  daily_ema_period: 200     # chỉ mua khi giá đóng cửa ngày > EMA200 ngày
+
+risk:
+  risk_per_trade: 0.01      # mỗi lệnh chạm stop thì mất tối đa 1% vốn
+  max_position_pct: 0.30    # mỗi vị thế không quá 30% vốn
+  max_open_positions: 3
+  daily_loss_limit: 0.03    # lỗ 3% trong ngày thì ngừng mở lệnh mới đến hết ngày
+  min_notional: 5           # giá trị lệnh tối thiểu của sàn (USDT)
+
+costs:
+  fee_rate: 0.001           # 0,1% mỗi chiều
+  slippage: 0.0005          # 0,05% mỗi chiều
+
+backtest:
+  start: "2021-01-01"
+  end: null                 # null = đến hết dữ liệu
