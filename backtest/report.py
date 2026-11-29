@@ -80,8 +80,9 @@ def build_report(result, benchmarks: dict, cfg, bar_hours: float = 4.0) -> str:
         "",
         f"- Giai đoạn: {eq.index[0]:%Y-%m-%d} đến {eq.index[-1]:%Y-%m-%d}",
         f"- Cặp: {', '.join(cfg.symbols)} | khung {cfg.timeframe}",
-        f"- Chiến lược: breakout {s.breakout_period} nến, stop {s.atr_stop_mult} x ATR({s.atr_period}), "
-        f"lọc EMA{s.daily_ema_period} ngày",
+        f"- Chiến lược: mua khi nến tăng hơn {s.surge_sigma:g}σ (σ của {s.sigma_period} nến trước) và ADX({s.adx_period}) "
+        f"ngày >= {s.adx_min:g} với +DI > -DI; stop cố định {s.atr_stop_mult:g} x ATR({s.atr_period}); "
+        f"bán khi nến đóng dưới đáy {s.exit_low_period} nến",
         f"- Vốn đầu: {cfg.initial_capital:.0f} USDT | phí {cfg.costs.fee_rate * 100:.2f}%/chiều | "
         f"trượt giá {cfg.costs.slippage * 100:.2f}%/chiều",
         "",

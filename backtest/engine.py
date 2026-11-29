@@ -1,10 +1,12 @@
 """Bộ mô phỏng danh mục: nhiều cặp dùng chung một túi vốn, có phí và trượt giá.
 
 Trình tự trong mỗi nến (để không nhìn trước tương lai):
-  A. Vị thế đang mở: nếu giá mở cửa đã thủng stop thì bán ngay tại giá mở cửa.
-  B. Tín hiệu của nến TRƯỚC được khớp tại giá mở cửa nến này.
+  A. Vị thế đang mở: bán ngay tại giá mở cửa nếu giá mở cửa đã thủng stop,
+     hoặc nến TRƯỚC có tín hiệu bán.
+  B. Tín hiệu mua của nến TRƯỚC được khớp tại giá mở cửa nến này.
   C. Nếu giá thấp nhất của nến chạm stop thì bán tại giá stop.
-  D. Sau khi nến đóng, nâng trailing stop (chỉ tăng, không giảm).
+
+Stop đặt lúc mua, cách giá mở cửa `atr_stop_mult` x ATR, và đứng yên đến khi bán.
 """
 from dataclasses import dataclass
 
@@ -38,7 +40,18 @@ class BacktestResult:
 
 
 def run_backtest(candles: dict, cfg: Config) -> BacktestResult:
-    frames = {s: build_signals(df, cfg.strategy) for s, df in candles.items()}
+    """Chạy chiến lược của bot (bot/strategy.py) trên các nến đã cho."""
+    return simulate({s: build_signals(df, cfg.strategy) for s, df in candles.items()}, cfg)
+
+
+def simulate(frames: dict, cfg: Config, trail: bool = False, max_bars: int | None = None) -> BacktestResult:
+    """Mô phỏng danh mục từ các bảng tín hiệu có sẵn, mỗi cặp một bảng.
+
+    Mỗi bảng cần các cột open, high, low, close, atr, momentum, entry_signal; cột exit_signal
+    không bắt buộc. Hai tùy chọn dưới đây bot không dùng, chỉ để so sánh cách thoát lệnh khi nghiên cứu:
+      - trail=True: sau mỗi nến, nâng stop lên đỉnh cao nhất trừ `atr_stop_mult` x ATR (chỉ tăng, không giảm).
+      - max_bars: giữ đủ bấy nhiêu nến thì bán ở giá mở cửa.
+    """
     symbols = list(frames)
 
     timeline = pd.DatetimeIndex(sorted(set().union(*[f.index for f in frames.values()])))
@@ -53,11 +66,12 @@ def run_backtest(candles: dict, cfg: Config) -> BacktestResult:
         return {s: frames[s][name].reindex(timeline).to_numpy(dtype=float) for s in symbols}
 
     def flag(name):
-        return {s: frames[s][name].reindex(timeline, fill_value=False).to_numpy(dtype=bool)
-                for s in symbols}
+        return {s: (frames[s][name].reindex(timeline, fill_value=False).to_numpy(dtype=bool)
+                    if name in frames[s] else np.zeros(len(timeline), dtype=bool)) for s in symbols}
 
     O, H, L, C = num("open"), num("high"), num("low"), num("close")
-    ATR, MOM, SIG = num("atr"), num("momentum"), flag("entry_signal")
+    ATR, MOM = num("atr"), num("momentum")
+    SIG, EXIT = flag("entry_signal"), flag("exit_signal")
     days = timeline.floor("1D").asi8
     # Nến cuối cùng có dữ liệu của từng cặp (coin bị hủy niêm yết sẽ dừng sớm).
     last_bar = {s: int(np.flatnonzero(~np.isnan(C[s]))[-1]) for s in symbols}
@@ -102,11 +116,17 @@ def run_backtest(candles: dict, cfg: Config) -> BacktestResult:
             day_start_equity = prev_equity
             entries_blocked = False
 
-        # A. Giá mở cửa đã thủng stop
+        # A. Bán ở giá mở cửa: giá mở cửa đã thủng stop, hoặc nến trước có tín hiệu bán
         for sym in list(positions):
-            o = O[sym][i]
-            if not np.isnan(o) and o <= positions[sym].stop:
+            o, pos = O[sym][i], positions[sym]
+            if np.isnan(o):
+                continue
+            if o <= pos.stop:
                 close_position(sym, o, i, "mo_cua_duoi_stop")
+            elif EXIT[sym][i - 1]:
+                close_position(sym, o, i, "tin_hieu_ban")
+            elif max_bars and i - pos.entry_index >= max_bars:
+                close_position(sym, o, i, "het_thoi_gian")
 
         # B. Vào lệnh theo tín hiệu của nến trước
         equity_open = cash + sum(
@@ -140,12 +160,13 @@ def run_backtest(candles: dict, cfg: Config) -> BacktestResult:
                 reason = "trailing_stop" if pos.stop > pos.initial_stop else "stop_ban_dau"
                 close_position(sym, pos.stop, i, reason)
 
-        # D. Nâng trailing stop sau khi nến đóng
-        for sym, pos in positions.items():
-            if not np.isnan(H[sym][i]):
-                pos.highest = max(pos.highest, H[sym][i])
-            if not np.isnan(ATR[sym][i]):
-                pos.stop = max(pos.stop, pos.highest - mult * ATR[sym][i])
+        # D. Chỉ khi trail=True: nâng stop sau khi nến đóng
+        if trail:
+            for sym, pos in positions.items():
+                if not np.isnan(H[sym][i]):
+                    pos.highest = max(pos.highest, H[sym][i])
+                if not np.isnan(ATR[sym][i]):
+                    pos.stop = max(pos.stop, pos.highest - mult * ATR[sym][i])
 
         for sym in symbols:
             if not np.isnan(C[sym][i]):

@@ -16,15 +16,19 @@ from bot.data import load_all
 
 
 def sweep(candles, cfg):
-    """Thử các tham số lân cận để xem kết quả có phụ thuộc vào một bộ số may mắn không."""
+    """Đổi từng tham số một quanh giá trị trong config, để xem kết quả có phụ thuộc vào một bộ số may mắn không."""
+    grid = {"surge_sigma": (1.5, 2.0, 2.5, 3.0), "exit_low_period": (5, 10, 20, 30),
+            "atr_stop_mult": (2.0, 3.0, 4.0), "adx_min": (20, 25, 30)}
     rows = []
-    for period in (10, 20, 40, 55):
-        for mult in (2.0, 3.0, 4.0):
+    for name, values in grid.items():
+        for value in values:
             c = copy.deepcopy(cfg)
-            c.strategy.breakout_period, c.strategy.atr_stop_mult = period, mult
+            setattr(c.strategy, name, value)
             r = run_backtest(candles, c)
             st, ts = curve_stats(r.equity), trade_stats(r.trades)
-            rows.append({"breakout": period, "atr_mult": mult, "so_lenh": ts["n"],
+            rows.append({"tham_so": name, "gia_tri": value,
+                         "trong_config": "x" if value == getattr(cfg.strategy, name) else "",
+                         "so_lenh": ts["n"],
                          "tong_lai_%": round(st["total_return"] * 100, 1),
                          "lai_kep_nam_%": round(st["cagr"] * 100, 1),
                          "sut_von_max_%": round(st["max_drawdown"] * 100, 1),

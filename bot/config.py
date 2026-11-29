@@ -7,10 +7,14 @@ import yaml
 
 @dataclass
 class StrategyConfig:
-    breakout_period: int = 20
+    surge_sigma: float = 2.0       # mua khi nến tăng hơn bấy nhiêu lần độ lệch chuẩn (σ)
+    sigma_period: int = 168        # số nến dùng để tính σ
+    adx_period: int = 14           # ADX khung ngày
+    adx_min: float = 25.0
     atr_period: int = 14
-    atr_stop_mult: float = 3.0
-    daily_ema_period: int = 200
+    atr_stop_mult: float = 3.0     # stop cố định cách giá mở cửa lúc mua bấy nhiêu lần ATR
+    exit_low_period: int = 10      # bán khi nến đóng dưới đáy của bấy nhiêu nến trước
+    momentum_period: int = 20      # xếp hạng tín hiệu khi không đủ chỗ cho tất cả
 
 
 @dataclass

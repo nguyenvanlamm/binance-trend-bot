@@ -2,67 +2,67 @@
 
 - Giai đoạn: 2021-01-01 đến 2026-11-21
 - Cặp: LTCUSDT, DOTUSDT, BCHUSDT, UNIUSDT, NEARUSDT, APTUSDT, AAVEUSDT, ICPUSDT, ETCUSDT, VETUSDT, FILUSDT, ARBUSDT, ALGOUSDT, ATOMUSDT, OPUSDT, INJUSDT, PEPEUSDT, TAOUSDT, FETUSDT, TIAUSDT, STXUSDT, IMXUSDT, SEIUSDT, WLDUSDT, ENAUSDT | khung 4h
-- Chiến lược: breakout 20 nến, stop 3.0 x ATR(14), lọc EMA200 ngày
+- Chiến lược: mua khi nến tăng hơn 2σ (σ của 168 nến trước) và ADX(14) ngày >= 25 với +DI > -DI; stop cố định 3 x ATR(14); bán khi nến đóng dưới đáy 10 nến
 - Vốn đầu: 500 USDT | phí 0.10%/chiều | trượt giá 0.05%/chiều
 
 ## So sánh
 
 | | Vốn cuối (USDT) | Tổng lãi | Lãi kép/năm | Sụt vốn tối đa | Sharpe |
 |---|---|---|---|---|---|
-| Bot | 336 | -32.6% | -6.5% | -41.6% | -0.35 |
+| Bot | 986 | +97.3% | +12.2% | -26.3% | 0.75 |
 | Mua và giữ BTC | 1039 | +105.7% | +13.0% | -77.0% | 0.50 |
 | DCA hàng tháng BTC | 699 | +39.8% | +5.9% | -52.8% | 0.34 |
 | Mua và giữ cả rổ | 390 | -23.5% | -4.4% | -91.5% | 0.42 |
 
 ## Lệnh của bot
 
-- Số lệnh: 765
-- Tỷ lệ thắng: 32.9%
-- Profit factor (tổng lãi / tổng lỗ): 0.87
-- Lệnh thắng trung bình: +11.3% | lệnh thua trung bình: -6.6%
-- Lệnh tốt nhất: +148.1% | tệ nhất: -21.1%
-- Thời gian giữ trung bình: 2.5 ngày
-- 5 lệnh lớn nhất chiếm nan% tổng lãi ròng
-- Tổng phí đã trả: 66.14 USDT
-- Tỷ lệ vốn nằm trong coin (trung bình): 9% | thời gian có vị thế: 47%
+- Số lệnh: 518
+- Tỷ lệ thắng: 35.5%
+- Profit factor (tổng lãi / tổng lỗ): 1.30
+- Lệnh thắng trung bình: +20.8% | lệnh thua trung bình: -8.3%
+- Lệnh tốt nhất: +227.2% | tệ nhất: -27.1%
+- Thời gian giữ trung bình: 4.2 ngày
+- 5 lệnh lớn nhất chiếm 83% tổng lãi ròng
+- Tổng phí đã trả: 68.41 USDT
+- Tỷ lệ vốn nằm trong coin (trung bình): 9% | thời gian có vị thế: 49%
 
 ## Lợi nhuận theo năm (%)
 
 |      |   Bot |   Mua và giữ BTC |   DCA hàng tháng BTC |   Mua và giữ cả rổ |
 |-----:|------:|-----------------:|---------------------:|-------------------:|
-| 2021 |  -7.2 |             57.9 |                  1.2 |              326.5 |
-| 2022 | -12.1 |            -64.2 |                -17.8 |              -80.1 |
-| 2023 |   1.6 |            155.6 |                 43.7 |              241.5 |
-| 2024 |  10.8 |            121.3 |                 78.9 |               32   |
-| 2025 |  -9.6 |             -6.3 |                 -6.3 |              -72.3 |
-| 2026 | -18.9 |            -31.3 |                -30.2 |              -27.8 |
+| 2021 |  23.2 |             57.9 |                  1.2 |              326.5 |
+| 2022 | -12.7 |            -64.2 |                -17.8 |              -80.1 |
+| 2023 |  56.6 |            155.6 |                 43.7 |              241.5 |
+| 2024 |  20.4 |            121.3 |                 78.9 |               32   |
+| 2025 | -10.8 |             -6.3 |                 -6.3 |              -72.3 |
+| 2026 |   8.9 |            -31.3 |                -30.2 |              -27.8 |
 
 ## Theo từng cặp
 
 | symbol   |   so_lenh |   ty_le_thang_% |   lai_lo_USDT |
 |:---------|----------:|----------------:|--------------:|
-| DOTUSDT  |        16 |            37.5 |         32.56 |
-| PEPEUSDT |        26 |            53.8 |         31.07 |
-| ARBUSDT  |        10 |            60   |         19.31 |
-| VETUSDT  |        30 |            43.3 |         17.91 |
-| WLDUSDT  |         8 |            25   |         16.49 |
-| INJUSDT  |        55 |            32.7 |         10.48 |
-| OPUSDT   |        19 |            42.1 |          9.44 |
-| ETCUSDT  |        36 |            27.8 |          7.53 |
-| NEARUSDT |        51 |            37.3 |          3.14 |
-| ICPUSDT  |        12 |            50   |          2.09 |
-| ALGOUSDT |        34 |            38.2 |         -0.35 |
-| AAVEUSDT |        65 |            32.3 |         -2.25 |
-| TIAUSDT  |         3 |            33.3 |         -3.28 |
-| BCHUSDT  |        59 |            42.4 |         -5.84 |
-| IMXUSDT  |        22 |            27.3 |        -11.87 |
-| FETUSDT  |        46 |            39.1 |        -15.75 |
-| FILUSDT  |        11 |            27.3 |        -17.39 |
-| ENAUSDT  |        16 |            18.8 |        -25.52 |
-| APTUSDT  |        14 |            21.4 |        -26.17 |
-| SEIUSDT  |        13 |             7.7 |        -29.28 |
-| TAOUSDT  |        18 |            11.1 |        -29.29 |
-| UNIUSDT  |        40 |            27.5 |        -32.15 |
-| ATOMUSDT |        35 |            20   |        -33.64 |
-| STXUSDT  |        63 |            27   |        -38.51 |
-| LTCUSDT  |        63 |            30.2 |        -42.97 |
+| ALGOUSDT |        16 |            31.2 |        120.52 |
+| NEARUSDT |        42 |            33.3 |        120.39 |
+| ARBUSDT  |        11 |            54.5 |         92.79 |
+| VETUSDT  |        20 |            50   |         70.16 |
+| PEPEUSDT |        16 |            31.2 |         68.63 |
+| FILUSDT  |        11 |            45.5 |         60.55 |
+| ETCUSDT  |        16 |            37.5 |         40.62 |
+| FETUSDT  |        42 |            31   |         39.13 |
+| UNIUSDT  |        25 |            36   |         34.7  |
+| DOTUSDT  |        16 |            43.8 |         27.45 |
+| INJUSDT  |        44 |            40.9 |         25.55 |
+| SEIUSDT  |        11 |            45.5 |         22.07 |
+| STXUSDT  |        46 |            39.1 |         13.92 |
+| APTUSDT  |        12 |            33.3 |          4.94 |
+| WLDUSDT  |        11 |            18.2 |          0.91 |
+| OPUSDT   |        15 |            40   |         -0.68 |
+| BCHUSDT  |        20 |            30   |         -2.2  |
+| AAVEUSDT |        21 |            47.6 |         -3.23 |
+| TIAUSDT  |        11 |            36.4 |         -4.01 |
+| ICPUSDT  |        17 |            29.4 |         -6.85 |
+| ENAUSDT  |        15 |            26.7 |        -33.9  |
+| TAOUSDT  |        13 |            30.8 |        -36.05 |
+| ATOMUSDT |        19 |            42.1 |        -38.31 |
+| IMXUSDT  |        27 |            18.5 |        -63.32 |
+| LTCUSDT  |        21 |            23.8 |        -67.29 |

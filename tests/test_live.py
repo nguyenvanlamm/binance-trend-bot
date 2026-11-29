@@ -18,8 +18,8 @@ from test_strategy import fake_candles
 SYMBOLS = ["AAA", "BBB", "CCC"]
 
 
-def make_cfg():
-    return Config(symbols=SYMBOLS, strategy=StrategyConfig(daily_ema_period=50), start="2021-03-01")
+def make_cfg(**strategy):
+    return Config(symbols=SYMBOLS, strategy=StrategyConfig(**strategy), start="2021-03-01")
 
 
 def make_candles():
@@ -55,14 +55,39 @@ def test_buys_in_running_candle_match_backtest():
                 row = expected[expected["symbol"] == t["symbol"]].iloc[0]
                 assert t["qty"] == pytest.approx(row["qty"])
                 assert t["entry_price"] == pytest.approx(row["entry_price"])
-                assert t["stop"] < t["open_price"]
+                assert t["stop"] < t["open_price"] and t["exit_low"] < t["open_price"]
+                # Số liệu trong tin báo mua là của nến tín hiệu, tức nến đã đóng ngay trước đó.
+                assert t["signal_change"] > 0 and t["surge"] > cfg.strategy.surge_sigma
+                assert t["adx"] >= cfg.strategy.adx_min and t["plus_di"] > t["minus_di"]
+
+
+def test_signal_sells_are_reported_as_soon_as_the_next_candle_opens():
+    """Nến đóng dưới đáy: lệnh bán có ngay khi nến kế tiếp vừa mở, đúng giá và lý do như backtest."""
+    candles, cfg = make_candles(), make_cfg()
+    full = run_backtest(candles, cfg).trades
+    sells = full[full["reason"] == "tin_hieu_ban"]
+    assert len(sells) > 10
+    for ts in sample(sells["exit_time"].unique()):
+        expected = sells[sells["exit_time"] == ts]
+        live = {t["symbol"]: t for t in replay_at(candles, cfg, ts, open_only=True)
+                if not t["still_open"] and t["exit_time"] == ts}
+        for row in expected.itertuples():
+            t = live[row.symbol]
+            assert (t["reason"], t["entry_time"]) == (row.reason, row.entry_time)
+            assert t["exit_price"] == pytest.approx(row.exit_price)
+            assert t["pnl"] == pytest.approx(row.pnl)
+        # Khi nến có tín hiệu bán còn đang chạy thì chưa bán, dù giá đã xuống dưới đáy.
+        before = {(t["symbol"], t["entry_time"]): t
+                  for t in replay_at(candles, cfg, ts - pd.Timedelta(cfg.timeframe), open_only=False)}
+        for row in expected.itertuples():
+            assert before[(row.symbol, row.entry_time)]["still_open"]
 
 
 def test_sells_detected_inside_running_candle_match_backtest():
     """Chạm stop giữa nến phải báo bán ngay, đúng giá và lý do như backtest."""
-    candles, cfg = make_candles(), make_cfg()
+    candles, cfg = make_candles(), make_cfg(atr_stop_mult=1.0)    # stop gần để có nhiều lệnh chạm stop
     full = run_backtest(candles, cfg).trades
-    stops = full[full["reason"].isin(["stop_ban_dau", "trailing_stop"])]
+    stops = full[full["reason"] == "stop_ban_dau"]
     assert len(stops) > 10
     for ts in sample(stops["exit_time"].unique()):
         expected = stops[stops["exit_time"] == ts]
@@ -106,13 +131,19 @@ def test_pending_notifications_rules():
 def test_messages_mention_key_numbers():
     candles, cfg = make_candles(), make_cfg()
     trades = find_trades(candles, cfg)
-    t = next(t for t in trades if t["reason"] == "trailing_stop")
+    t = next(t for t in trades if t["reason"] == "tin_hieu_ban")
     buy = format_buy(t, cfg, t["entry_time"])
-    assert t["symbol"] in buy and "Stop ban đầu" in buy and "Báo trễ" not in buy
+    assert t["symbol"] in buy and "Stop:" in buy and "Báo trễ" not in buy
+    assert "đóng dưới đáy 10 nến" in buy and f"gấp {t['surge']:.1f} lần σ" in buy and "ADX ngày" in buy
     assert "Báo trễ" in format_buy(t, cfg, t["entry_time"] + pd.Timedelta("4h"))
     sell = format_sell(t, cfg, t["exit_time"])
-    assert "BOT BÁN" in sell and "trailing stop" in sell and f"{t['pnl']:+,.2f}" in sell
-    assert "Báo trễ" not in sell
+    assert "BOT BÁN" in sell and "nến 4h đóng dưới đáy 10 nến" in sell and f"{t['pnl']:+,.2f}" in sell
+    assert "giá mở nến 4h lúc" in sell and "Báo trễ" not in sell
+
+    tight = make_cfg(atr_stop_mult=1.0)
+    stopped = next(t for t in find_trades(candles, tight) if t["reason"] == "stop_ban_dau")
+    sell = format_sell(stopped, tight, stopped["exit_time"])
+    assert "(chạm stop)" in sell and "trong nến 4h mở lúc" in sell
 
 
 def test_telegram_errors_never_leak_token(monkeypatch):

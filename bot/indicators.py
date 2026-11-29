@@ -16,21 +16,38 @@ def atr(df: pd.DataFrame, period: int = 14) -> pd.Series:
     return true_range.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
 
 
-def donchian_high(df: pd.DataFrame, period: int) -> pd.Series:
-    """Đỉnh cao nhất của `period` nến TRƯỚC nến hiện tại."""
-    return df["high"].rolling(period).max().shift(1)
+def surge(df: pd.DataFrame, period: int) -> pd.Series:
+    """Mức tăng giá đóng cửa của nến hiện tại, tính bằng số lần độ lệch chuẩn (σ).
 
-
-def daily_trend_ok(df: pd.DataFrame, ema_period: int = 200) -> pd.Series:
-    """True nếu giá đóng cửa của ngày ĐÃ KẾT THÚC gần nhất nằm trên EMA ngày.
-
-    Nến ngày D chỉ biết sau khi ngày D kết thúc, nên kết quả của ngày D
-    được áp cho các nến trong ngày D+1 (dịch 1 ngày để không nhìn trước).
-    Trong giai đoạn chưa đủ dữ liệu để tính EMA, kết quả là False.
+    σ là độ lệch chuẩn mức tăng giảm của `period` nến TRƯỚC nến hiện tại.
     """
-    daily_close = df["close"].resample("1D").last().dropna()
-    daily_ema = ema(daily_close, ema_period)
-    above = (daily_close > daily_ema).astype(float).where(daily_ema.notna())
-    above = above.shift(1)
-    aligned = above.reindex(df.index.floor("1D")).fillna(0.0).to_numpy().astype(bool)
-    return pd.Series(aligned, index=df.index, name="trend_ok")
+    change = df["close"].pct_change()
+    return change / change.rolling(period).std().shift(1)
+
+
+def lowest_low(df: pd.DataFrame, period: int) -> pd.Series:
+    """Đáy thấp nhất của `period` nến TRƯỚC nến hiện tại."""
+    return df["low"].rolling(period).min().shift(1)
+
+
+def daily_adx(df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
+    """ADX, +DI và -DI khung ngày (làm mượt kiểu Wilder), gắn vào từng nến của `df`.
+
+    Nến ngày D chỉ biết sau khi ngày D kết thúc, nên giá trị của ngày D
+    được áp cho các nến trong ngày D+1 (để không nhìn trước).
+    Trong giai đoạn chưa đủ dữ liệu, kết quả là NaN.
+    """
+    day = df.resample("1D").agg({"high": "max", "low": "min", "close": "last"}).dropna()
+    up, down = day["high"].diff(), -day["low"].diff()
+    plus_dm = up.where((up > down) & (up > 0), 0.0)
+    minus_dm = down.where((down > up) & (down > 0), 0.0)
+    smooth = dict(alpha=1 / period, adjust=False, min_periods=period)
+    atr_day = atr(day, period)
+    plus_di = 100 * plus_dm.ewm(**smooth).mean() / atr_day
+    minus_di = 100 * minus_dm.ewm(**smooth).mean() / atr_day
+    adx = (100 * (plus_di - minus_di).abs() / (plus_di + minus_di)).ewm(**smooth).mean()
+    out = pd.DataFrame({"adx": adx, "plus_di": plus_di, "minus_di": minus_di})
+    out.index = out.index + pd.Timedelta(days=1)
+    out = out.reindex(df.index.floor("1D"))
+    out.index = df.index
+    return out

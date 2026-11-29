@@ -25,7 +25,7 @@ from bot.live import (add_current_candle, buy_key, find_trades, format_buy, form
 from bot.telegram import credentials, find_chats, load_env, send_message
 from download_data import download, get_klines
 
-HISTORY_START = "2019-01-01"   # đủ dài để EMA200 ngày giống hệt khi backtest
+HISTORY_START = "2019-01-01"   # đủ dài để ADX ngày và σ giống hệt khi backtest
 
 
 def log(msg: str) -> None:

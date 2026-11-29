@@ -5,10 +5,14 @@ data_dir: data
 initial_capital: 500        # USDT
 
 strategy:
-  breakout_period: 20       # mua khi giá đóng cửa vượt đỉnh 20 nến trước đó
+  surge_sigma: 2.0          # mua khi nến đóng cửa tăng hơn 2 lần σ (độ lệch chuẩn mức tăng giảm của các nến trước)
+  sigma_period: 168         # số nến dùng để tính σ (168 nến 4h = 28 ngày)
+  adx_period: 14            # chỉ mua khi ADX(14) khung ngày >= adx_min và +DI > -DI
+  adx_min: 25
   atr_period: 14
-  atr_stop_mult: 3.0        # trailing stop cách đỉnh 3 x ATR
-  daily_ema_period: 200     # chỉ mua khi giá đóng cửa ngày > EMA200 ngày
+  atr_stop_mult: 3.0        # stop đặt dưới giá mở cửa lúc mua 3 x ATR, không dời theo giá
+  exit_low_period: 10       # bán khi nến đóng cửa dưới đáy thấp nhất của 10 nến trước đó
+  momentum_period: 20       # nhiều tín hiệu hơn số chỗ trống thì ưu tiên coin tăng nhiều nhất trong 20 nến
 
 risk:
   risk_per_trade: 0.01      # mỗi lệnh chạm stop thì mất tối đa 1% vốn

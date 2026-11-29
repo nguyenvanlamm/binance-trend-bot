@@ -4,9 +4,13 @@ Bước 2 của lộ trình: chiến lược + bộ backtest. Chưa có phần �
 
 ## Luật giao dịch
 
-- **Bộ lọc:** chỉ mua khi giá đóng cửa của ngày gần nhất nằm trên EMA200 ngày.
-- **Vào lệnh:** nến 4h đóng cửa trên đỉnh 20 nến trước đó, mua ở giá mở cửa nến kế tiếp.
-- **Thoát lệnh:** trailing stop cách đỉnh cao nhất 3 x ATR(14), chỉ nâng lên, không hạ xuống.
+- **Bộ lọc:** chỉ mua khi khung ngày đang có xu hướng tăng: ADX(14) của ngày gần nhất
+  đã kết thúc từ 25 trở lên và +DI lớn hơn -DI.
+- **Vào lệnh:** nến 4h đóng cửa tăng hơn 2 lần σ, mua ở giá mở cửa nến kế tiếp. σ là độ
+  lệch chuẩn mức tăng giảm của 168 nến trước đó (28 ngày).
+- **Thoát lệnh:** nến 4h đóng cửa dưới đáy thấp nhất của 10 nến trước đó thì bán ở giá mở
+  cửa nến kế tiếp.
+- **Stop:** đặt lúc mua, dưới giá mở cửa 3 x ATR(14), giữ nguyên đến khi bán.
 - **Rủi ro:** 1% vốn mỗi lệnh, mỗi vị thế tối đa 30% vốn, tối đa 4 vị thế,
   lỗ 3% trong ngày thì ngừng mở lệnh mới.
 
@@ -29,8 +33,8 @@ phỏng (`initial_capital` trong config, bắt đầu từ lần chạy đầu t
 
 - **Mua:** ngay sau khi nến 4h đóng có tín hiệu. Tin gồm giá mua, stop ban đầu,
   khối lượng, rủi ro.
-- **Bán:** trong vòng 5 phút kể từ khi giá chạm stop. Tin gồm giá bán, lý do,
-  lãi/lỗ sau phí, thời gian giữ, tổng lãi/lỗ đã chốt.
+- **Bán:** ngay sau khi nến 4h đóng dưới đáy 10 nến, hoặc trong vòng 5 phút kể từ khi
+  giá chạm stop. Tin gồm giá bán, lý do, lãi/lỗ sau phí, thời gian giữ, tổng lãi/lỗ đã chốt.
 
 Kết quả giống hệt backtest (có test kiểm tra). **Chưa đặt lệnh thật**, không cần API
 key Binance.
@@ -42,7 +46,7 @@ python run_live.py --dry-run      # chạy một lần, in tin nhắn ra màn h�
 python run_live.py --loop         # chạy liên tục, kiểm tra mỗi 5 phút (--every để đổi)
 ```
 
-- Lần chạy đầu tải lịch sử từ 2019 (để EMA200 ngày giống hệt khi backtest) vào
+- Lần chạy đầu tải lịch sử từ 2019 (để ADX ngày và σ giống hệt khi backtest) vào
   `live_data/`, các lần sau chỉ tải phần còn thiếu.
 - Muốn dùng cron thay cho `--loop`: chạy `python run_live.py` mỗi 5 phút
   (`*/5 * * * *`). Chạy nhiều lần cũng không gửi trùng.
@@ -80,7 +84,8 @@ python run_backtest.py --config config_midcap_2021.yaml --out results_midcap_202
   đã tụt hạng hoặc bị hủy niêm yết (MKR, WAVES). Đây là phép thử công bằng hơn,
   vì năm 2021 không ai biết coin nào sẽ còn trụ lại.
 
-Kết quả 2021-2026: cả hai nhóm đều kém nhóm top 5 và sụt vốn sâu hơn 40%.
+Kết quả 2021-2026: cả hai nhóm đều có lãi nhưng kém nhóm top 5 và sụt vốn sâu hơn
+(-36% và -26%, so với -14% của nhóm top 5).
 
 ## Cấu trúc
 
@@ -92,12 +97,12 @@ run_live.py            theo dõi thời gian thực, nhắn Telegram khi mua/bá
 bot/live.py            phát lại bộ máy backtest trên nến mới nhất, soạn tin nhắn
 bot/telegram.py        gửi tin nhắn qua Telegram Bot API
 .github/workflows/     chạy run_live.py mỗi 5 phút trên GitHub Actions
-bot/indicators.py      EMA, ATR, đỉnh Donchian, bộ lọc xu hướng ngày
+bot/indicators.py      ATR, mức tăng của nến so với σ, ADX ngày, đáy các nến trước
 bot/strategy.py        tạo tín hiệu (dùng chung cho backtest và chạy thật)
 bot/risk.py            tính khối lượng lệnh
 backtest/engine.py     mô phỏng danh mục, có phí và trượt giá
 backtest/report.py     chỉ số, bảng theo năm, biểu đồ
-tests/                 kiểm tra không nhìn trước tương lai, sổ sách, sizing
+tests/                 kiểm tra không nhìn trước tương lai, luật mua bán, sổ sách, sizing
 ```
 
 ## Về dữ liệu đi kèm
@@ -113,6 +118,8 @@ backtest lại.
 - Giả định lệnh stop khớp đúng giá stop trừ 0,05%. Khi thị trường sập nhanh,
   trượt giá thực tế có thể lớn hơn nhiều. Ví dụ ngày 10/10/2025, nhiều altcoin
   rơi sâu hơn giá stop 50% chỉ trong một nến 4h.
+- Kết quả phụ thuộc mốc chia nến. Với nến 4h của sàn (bắt đầu 00:00 UTC), 500 USDT
+  thành 2.094 USDT; dời mốc đi 1, 2 và 3 giờ thì trung bình bốn mốc là 1.804 USDT.
 - Chưa làm tròn khối lượng theo bước giá (lot size) của từng cặp.
 - 5 cặp được chọn là những coin lớn của hiện tại, tức là đã "sống sót" -
   kết quả quá khứ vì thế đẹp hơn so với việc chọn coin tại thời điểm đó.
