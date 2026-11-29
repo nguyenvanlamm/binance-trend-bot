@@ -15,7 +15,7 @@ strategy:
   momentum_period: 20       # nhiều tín hiệu hơn số chỗ trống thì ưu tiên coin tăng nhiều nhất trong 20 nến
 
 risk:
-  risk_per_trade: 0.01      # mỗi lệnh chạm stop thì mất tối đa 1% vốn
+  risk_per_trade: 0.02      # mỗi lệnh chạm stop thì mất tối đa 2% vốn (ít hơn nếu vị thế chạm trần 30%)
   max_position_pct: 0.30    # mỗi vị thế không quá 30% vốn
   max_open_positions: 4
   daily_loss_limit: 0.03    # lỗ 3% trong ngày thì ngừng mở lệnh mới đến hết ngày

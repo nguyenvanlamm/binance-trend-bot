@@ -11,7 +11,7 @@ Bước 2 của lộ trình: chiến lược + bộ backtest. Chưa có phần �
 - **Thoát lệnh:** nến 4h đóng cửa dưới đáy thấp nhất của 10 nến trước đó thì bán ở giá mở
   cửa nến kế tiếp.
 - **Stop:** đặt lúc mua, dưới giá mở cửa 3 x ATR(14), giữ nguyên đến khi bán.
-- **Rủi ro:** 1% vốn mỗi lệnh, mỗi vị thế tối đa 30% vốn, tối đa 4 vị thế,
+- **Rủi ro:** 2% vốn mỗi lệnh, mỗi vị thế tối đa 30% vốn, tối đa 4 vị thế,
   lỗ 3% trong ngày thì ngừng mở lệnh mới.
 
 Mọi tham số nằm trong `config.yaml`.
@@ -119,7 +119,7 @@ backtest lại.
   trượt giá thực tế có thể lớn hơn nhiều. Ví dụ ngày 10/10/2025, nhiều altcoin
   rơi sâu hơn giá stop 50% chỉ trong một nến 4h.
 - Kết quả phụ thuộc mốc chia nến. Với nến 4h của sàn (bắt đầu 00:00 UTC), 500 USDT
-  thành 2.094 USDT; dời mốc đi 1, 2 và 3 giờ thì trung bình bốn mốc là 1.804 USDT.
+  thành 5.460 USDT; dời mốc đi 1, 2 và 3 giờ thì trung bình bốn mốc là 4.365 USDT.
 - Chưa làm tròn khối lượng theo bước giá (lot size) của từng cặp.
 - 5 cặp được chọn là những coin lớn của hiện tại, tức là đã "sống sót" -
   kết quả quá khứ vì thế đẹp hơn so với việc chọn coin tại thời điểm đó.
